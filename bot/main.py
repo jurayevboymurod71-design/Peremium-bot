@@ -1,4 +1,3 @@
-
 import os
 import asyncpg
 from aiohttp import web
@@ -48,24 +47,40 @@ menu = ReplyKeyboardMarkup(
 async def on_startup(bot: Bot):
     global db_pool
 
-    db_pool = await asyncpg.create_pool(DATABASE_URL)
+    print("1. PostgreSQL ga ulanish boshlanmoqda...")
 
-    async with db_pool.acquire() as conn:
-        await conn.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                telegram_id BIGINT PRIMARY KEY,
-                first_name TEXT,
-                username TEXT,
-                created_at TIMESTAMPTZ DEFAULT NOW()
-            )
-        """)
+    try:
+        db_pool = await asyncpg.create_pool(DATABASE_URL)
+        print("2. PostgreSQL ga ulanish muvaffaqiyatli!")
 
-    await bot.set_webhook(
-        f"{WEBHOOK_URL}/webhook",
-        secret_token=WEBHOOK_SECRET
-    )
+        async with db_pool.acquire() as conn:
+            await conn.execute("""
+                CREATE TABLE IF NOT EXISTS users (
+                    telegram_id BIGINT PRIMARY KEY,
+                    first_name TEXT,
+                    username TEXT,
+                    created_at TIMESTAMPTZ DEFAULT NOW()
+                )
+            """)
 
-    print("PostgreSQL bazasiga ulanish muvaffaqiyatli!")
+        print("3. Users jadvali tayyor!")
+
+    except Exception as e:
+        print("POSTGRESQL XATOSI:", repr(e))
+        raise
+
+    print("4. Telegram webhook sozlanmoqda...")
+
+    try:
+        await bot.set_webhook(
+            f"{WEBHOOK_URL.rstrip('/')}/webhook",
+            secret_token=WEBHOOK_SECRET
+        )
+        print("5. Webhook muvaffaqiyatli sozlandi!")
+
+    except Exception as e:
+        print("WEBHOOK XATOSI:", repr(e))
+        raise
 
 
 async def on_shutdown(bot: Bot):
@@ -172,3 +187,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
